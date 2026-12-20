@@ -1,0 +1,5 @@
+pandas
+openpyxl
+sqlalchemy
+pyodbc
+python-dotenv

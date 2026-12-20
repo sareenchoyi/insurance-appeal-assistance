@@ -1,0 +1,26 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Data (never commit raw or cached DFS data)
+data/raw/
+data/cache/
+*.xlsx
+*.xls
+*.csv
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Docker / local DB volumes
+mssql-data/
+*.bak
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db
