@@ -50,13 +50,13 @@ def read_export(path: Path) -> pd.DataFrame:
     return df.rename(columns={src: dst for src, (dst, _) in COLUMNS.items()})
 
 
-def build_engine():
-    password = os.getenv("SQL_ADMIN_PASSWORD")
+def build_engine(user=None, password=None):
+    password = password or os.getenv("SQL_ADMIN_PASSWORD")
     if not password or password == "change-me":
         sys.exit("Set SQL_ADMIN_PASSWORD in .env.")
     url = URL.create(
         "mssql+pyodbc",
-        username=os.getenv("SQL_ADMIN_USER", "sa"),
+        username=user or os.getenv("SQL_ADMIN_USER", "sa"),
         password=password,
         host=os.getenv("SQL_SERVER_HOST", "127.0.0.1"),
         port=int(os.getenv("SQL_SERVER_PORT", "1433")),

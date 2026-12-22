@@ -76,7 +76,7 @@ Checkpoint: pass rate and failures recorded in the README.
 - GitHub Actions deploy only after the app works locally.
 
 ## Open questions for the owner
-- Which treatment category first (decided in Phase 1)?
+- Which treatment category first? DECIDED 2026-12-21: Durable Medical Equipment (1,046 cases, 8 plan names with 30+ cases before merging variants). Phase 1 checkpoint passed. The file has no Summary column, so Phase 4 is on hold and the assistant is an outcome-statistics tool.
 - LLM and embedding choices: cost versus local models?
 - Public or private repo while building?
 - Is a startup the goal, or a portfolio piece? That decides how much weight Phase 8 gets.

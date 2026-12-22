@@ -1,0 +1,81 @@
+"""Phase 3 checkpoint: prove what each login can and cannot do.
+
+Usage (from the repo root): python scripts/test_security.py
+"""
+import os
+import sys
+from pathlib import Path
+
+from dotenv import load_dotenv
+from sqlalchemy import text
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ingest_legacy_data import build_engine  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+results: list[tuple[bool, str]] = []
+
+
+def expect_ok(engine, label: str, sql: str, expect_value=None) -> None:
+    try:
+        with engine.begin() as conn:
+            value = conn.execute(text(sql)).scalar()
+        ok = expect_value is None or value == expect_value
+        results.append((ok, f"{label} (got {value})"))
+    except Exception as exc:  # noqa: BLE001
+        results.append((False, f"{label} -> unexpected error: {str(exc.orig)[:90] if hasattr(exc, 'orig') else exc}"))
+
+
+def expect_denied(engine, label: str, sql: str) -> None:
+    try:
+        with engine.begin() as conn:
+            conn.execute(text(sql))
+        results.append((False, f"{label} -> SUCCEEDED but should be blocked"))
+    except Exception as exc:  # noqa: BLE001
+        message = str(getattr(exc, "orig", exc))
+        results.append(("denied" in message.lower() or "permission" in message.lower(), f"{label} -> blocked"))
+
+
+def main() -> None:
+    load_dotenv(ROOT / ".env")
+    agent = build_engine(os.getenv("SQL_AGENT_USER"), os.getenv("SQL_AGENT_PASSWORD"))
+    logger = build_engine(os.getenv("SQL_LOGGER_USER"), os.getenv("SQL_LOGGER_PASSWORD"))
+    admin = build_engine()
+
+    print("appeal_agent")
+    expect_ok(agent, "read APPEAL_VIEWS.APPEALS", "SELECT COUNT(*) FROM APPEAL_VIEWS.APPEALS", 62266)
+    expect_ok(agent, "read APPEAL_VIEWS.APPEAL_TREATMENTS", "SELECT COUNT(*) FROM APPEAL_VIEWS.APPEAL_TREATMENTS", 62317)
+    expect_ok(agent, "read APPEAL_VIEWS.APPEAL_DIAGNOSES", "SELECT COUNT(*) FROM APPEAL_VIEWS.APPEAL_DIAGNOSES", 70972)
+    expect_denied(agent, "read raw dbo.NY_EXTERNAL_APPEALS", "SELECT COUNT(*) FROM dbo.NY_EXTERNAL_APPEALS")
+    expect_denied(agent, "read CLEAN.APPEALS", "SELECT COUNT(*) FROM CLEAN.APPEALS")
+    expect_denied(agent, "read AUDIT.CHAT_LOG", "SELECT COUNT(*) FROM AUDIT.CHAT_LOG")
+    expect_denied(agent, "INSERT into AUDIT.CHAT_LOG", "INSERT INTO AUDIT.CHAT_LOG (QUESTION) VALUES (N'x')")
+    expect_denied(agent, "DELETE from view", "DELETE FROM APPEAL_VIEWS.APPEALS")
+    expect_denied(agent, "UPDATE view", "UPDATE APPEAL_VIEWS.APPEALS SET DECISION = N'x'")
+    expect_denied(agent, "UPDATE raw table", "UPDATE dbo.NY_EXTERNAL_APPEALS SET DECISION = N'x'")
+    expect_denied(agent, "DROP TABLE raw", "DROP TABLE dbo.NY_EXTERNAL_APPEALS")
+    expect_denied(agent, "CREATE TABLE", "CREATE TABLE dbo.x (a INT)")
+
+    print("appeal_logger")
+    expect_denied(logger, "read APPEAL_VIEWS.APPEALS", "SELECT COUNT(*) FROM APPEAL_VIEWS.APPEALS")
+    expect_denied(logger, "read AUDIT.CHAT_LOG", "SELECT COUNT(*) FROM AUDIT.CHAT_LOG")
+    expect_denied(logger, "DELETE from AUDIT.CHAT_LOG", "DELETE FROM AUDIT.CHAT_LOG")
+    try:
+        with logger.begin() as conn:
+            conn.execute(text("INSERT INTO AUDIT.CHAT_LOG (SESSION_ID, QUESTION) VALUES (N'security-test', N'test')"))
+        with admin.begin() as conn:  # admin confirms the row exists, then removes it
+            n = conn.execute(text("SELECT COUNT(*) FROM AUDIT.CHAT_LOG WHERE SESSION_ID = N'security-test'")).scalar()
+            conn.execute(text("DELETE FROM AUDIT.CHAT_LOG WHERE SESSION_ID = N'security-test'"))
+        results.append((n == 1, f"INSERT into AUDIT.CHAT_LOG works (admin sees {n} row)"))
+    except Exception as exc:  # noqa: BLE001
+        results.append((False, f"INSERT into AUDIT.CHAT_LOG failed: {str(getattr(exc, 'orig', exc))[:90]}"))
+
+    failed = [msg for ok, msg in results if not ok]
+    for ok, msg in results:
+        print(f"  {'PASS' if ok else 'FAIL'}  {msg}")
+    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

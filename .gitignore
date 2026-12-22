@@ -24,3 +24,6 @@ mssql-data/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Label mappings are project config, not data
+!mappings/*.csv
