@@ -42,21 +42,8 @@ DDL = [
 ]
 
 
-def grants(agent: str, logger: str) -> list[str]:
-    return [
-        f"GRANT SELECT ON SCHEMA::SOP_VIEWS TO [{agent}]",
-        f"DENY SELECT, INSERT, UPDATE, DELETE, EXECUTE ON SCHEMA::SOPS TO [{agent}]",
-        f"DENY INSERT, UPDATE, DELETE ON SCHEMA::SOP_VIEWS TO [{agent}]",
-        f"DENY SELECT, INSERT, UPDATE, DELETE, EXECUTE ON SCHEMA::SOPS TO [{logger}]",
-        f"DENY SELECT, INSERT, UPDATE, DELETE, EXECUTE ON SCHEMA::SOP_VIEWS TO [{logger}]",
-    ]
-
-
 def main() -> None:
     load_dotenv(ROOT / ".env")
-    agent, logger = os.getenv("SQL_AGENT_USER"), os.getenv("SQL_LOGGER_USER")
-    if not agent or not logger:
-        sys.exit("Set SQL_AGENT_USER and SQL_LOGGER_USER in .env.")
     vector_ids = set(json.loads((ROOT / "data" / "cache" / "sop_vector_ids.json").read_text(encoding="utf-8")))
 
     docs, chunks = [], []
@@ -76,7 +63,7 @@ def main() -> None:
 
     engine = build_engine()
     with engine.begin() as conn:
-        for stmt in DDL + grants(agent, logger):
+        for stmt in DDL:  # permissions are managed only by setup_security.py, through roles
             conn.execute(text(stmt))
 
         # Documents: replace changed ones, delete removed ones

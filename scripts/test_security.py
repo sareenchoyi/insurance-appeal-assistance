@@ -81,6 +81,55 @@ def main() -> None:
     except Exception as exc:  # noqa: BLE001
         results.append((False, f"INSERT into AUDIT.CHAT_LOG failed: {str(getattr(exc, 'orig', exc))[:90]}"))
 
+    print("roles and privilege limits")
+    expect_ok(agent, "agent is in appeal_reader_role", "SELECT IS_MEMBER('appeal_reader_role')", 1)
+    expect_ok(agent, "agent is not in appeal_audit_writer_role", "SELECT ISNULL(IS_MEMBER('appeal_audit_writer_role'), 0)", 0)
+    expect_ok(agent, "agent is not db_owner", "SELECT IS_MEMBER('db_owner')", 0)
+    expect_ok(agent, "agent is not sysadmin", "SELECT IS_SRVROLEMEMBER('sysadmin')", 0)
+    expect_ok(logger, "logger is in appeal_audit_writer_role", "SELECT IS_MEMBER('appeal_audit_writer_role')", 1)
+    expect_ok(logger, "logger is not in appeal_reader_role", "SELECT ISNULL(IS_MEMBER('appeal_reader_role'), 0)", 0)
+    with admin.connect() as conn:
+        direct = conn.execute(text(
+            "SELECT COUNT(*) FROM sys.database_permissions p JOIN sys.database_principals u "
+            "ON u.principal_id = p.grantee_principal_id WHERE u.name IN (:a, :l) AND p.permission_name <> 'CONNECT'"),
+            {"a": os.getenv("SQL_AGENT_USER"), "l": os.getenv("SQL_LOGGER_USER")}).scalar_one()
+    results.append((direct == 0, f"no permissions granted directly to the users, only through roles (found {direct})"))
+    for who, engine in (("agent", agent), ("logger", logger)):
+        expect_ok(engine, f"{who} cannot see msdb or model", "SELECT COUNT(*) FROM sys.databases WHERE name IN ('msdb', 'model')", 0)
+        expect_denied(engine, f"{who} cannot read msdb job data", "SELECT COUNT(*) FROM msdb.dbo.sysjobs")
+        expect_ok(engine, f"{who} sees no backup history in msdb", "SELECT COUNT(*) FROM msdb.dbo.backupset", 0)
+    expect_ok(agent, "agent cannot read password hashes", "SELECT COUNT(*) FROM sys.sql_logins WHERE password_hash IS NOT NULL", 0)
+    expect_denied(agent, "agent cannot run xp_cmdshell", "EXEC master..xp_cmdshell 'dir'")
+    expect_ok(agent, "agent has no VIEW SERVER STATE permission", "SELECT HAS_PERMS_BY_NAME(NULL, NULL, 'VIEW SERVER STATE')", 0)
+    expect_ok(agent, "agent sees only its own session", "SELECT COUNT(*) FROM sys.dm_exec_sessions", 1)
+    expect_denied(agent, "agent cannot impersonate sa", "EXECUTE AS LOGIN = 'sa'")
+    expect_denied(agent, "agent cannot impersonate dbo", "EXECUTE AS USER = 'dbo'")
+    expect_denied(agent, "agent cannot create a view", "CREATE VIEW dbo.v_test AS SELECT 1 AS x")
+    try:  # SQL Server may accept this statement without error and silently ignore it, so check the effect
+        with agent.begin() as conn:
+            conn.execute(text("GRANT SELECT ON SCHEMA::dbo TO appeal_agent"))
+    except Exception:  # noqa: BLE001
+        pass
+    expect_ok(agent, "self-grant has no effect: still no access to the raw table",
+              "SELECT HAS_PERMS_BY_NAME('dbo.NY_EXTERNAL_APPEALS', 'OBJECT', 'SELECT')", 0)
+    with admin.connect() as conn:
+        extra = conn.execute(text(
+            "SELECT COUNT(*) FROM sys.database_permissions p JOIN sys.database_principals u "
+            "ON u.principal_id = p.grantee_principal_id WHERE u.name = :a AND p.permission_name <> 'CONNECT'"),
+            {"a": os.getenv("SQL_AGENT_USER")}).scalar_one()
+    results.append((extra == 0, f"self-grant left no permission on the agent user (found {extra})"))
+
+    # The role is what grants access: take the agent out of it, and access must disappear
+    member = os.getenv("SQL_AGENT_USER")
+    try:
+        with admin.begin() as conn:
+            conn.execute(text(f"ALTER ROLE appeal_reader_role DROP MEMBER [{member}]"))
+        expect_denied(agent, "without the role, the agent cannot read the views", "SELECT COUNT(*) FROM APPEAL_VIEWS.APPEALS")
+    finally:
+        with admin.begin() as conn:
+            conn.execute(text(f"ALTER ROLE appeal_reader_role ADD MEMBER [{member}]"))
+    expect_ok(agent, "with the role restored, the agent can read the views again", "SELECT COUNT(*) FROM APPEAL_VIEWS.APPEALS", 62266)
+
     failed = [msg for ok, msg in results if not ok]
     for ok, msg in results:
         print(f"  {'PASS' if ok else 'FAIL'}  {msg}")
