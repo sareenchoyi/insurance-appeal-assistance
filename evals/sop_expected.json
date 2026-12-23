@@ -1,0 +1,20 @@
+{
+  "note": "Chunk IDs that count as a correct retrieval for each question in evals/sop_questions.md. Written by hand from the documents. Q3 asks about superseded text, which is not indexed, so it has no expected chunk. Q11 is a gap test with no expected chunk.",
+  "questions": [
+    {"n": 1,  "q": "How many business days do we have to triage a denial?", "expect": ["denial-triage@2.0#s2"]},
+    {"n": 2,  "q": "When does a denial need a second reviewer?", "expect": ["denial-triage@2.0#s4", "approval-matrix@1.0#row4"]},
+    {"n": 4,  "q": "What documents go with an appeal?", "expect": ["appeal-checklist@1.0#s2"]},
+    {"n": 5,  "q": "Who can approve an external appeal?", "expect": ["approval-matrix@1.0#row6", "appeal-checklist@1.0#s4"]},
+    {"n": 6,  "q": "Can a billing specialist file a $1,000 internal appeal alone?", "expect": ["approval-matrix@1.0#row2", "approval-matrix@1.0#row3"]},
+    {"n": 7,  "q": "What extra review do DME denials over $2,000 need?", "expect": ["dme-appeals@1.0#s3", "approval-matrix@1.0#row5"]},
+    {"n": 8,  "q": "What should we attach for a wheelchair denial?", "expect": ["dme-appeals@1.0#s2"]},
+    {"n": 9,  "q": "Can I put the patient's name in an email about a denial?", "expect": ["appeal-checklist@1.0#s5"]},
+    {"n": 10, "q": "When must we escalate to the Compliance Officer?", "expect": ["roles-and-contacts@1.0#escalation-triggers-row1", "roles-and-contacts@1.0#escalation-triggers-row2", "roles-and-contacts@1.0#escalation-triggers-row3"]},
+    {"n": 12, "q": "Will all DME appeals be approved?", "expect": ["dme-appeals@1.0#s5"]},
+    {"n": 13, "q": "What if the payer deadline is shorter than our 10-day target?", "expect": ["denial-triage@2.0#s6"]},
+    {"n": 14, "q": "Can we use outside appeal statistics to decide whether to appeal?", "expect": ["denial-triage@2.0#s7"]}
+  ],
+  "gap": [
+    {"n": 11, "q": "What is our policy on payment plans for patients?"}
+  ]
+}

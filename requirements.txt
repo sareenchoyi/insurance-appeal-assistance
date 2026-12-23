@@ -3,3 +3,9 @@ openpyxl
 sqlalchemy
 pyodbc
 python-dotenv
+fpdf2
+pypdf
+sentence-transformers
+numpy
+langchain-text-splitters
+pyyaml

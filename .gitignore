@@ -27,3 +27,5 @@ Thumbs.db
 
 # Label mappings are project config, not data
 !mappings/*.csv
+!sops/*.csv
+!sops/*.xlsx

@@ -1,0 +1,8 @@
+action,who_can_approve,amount_threshold,notes
+Resubmit a corrected claim,Billing Specialist,Any amount,Clerical errors only. This is not an appeal.
+File an internal appeal,Billing Specialist,Up to $750,
+File an internal appeal,Billing Specialist with Billing Manager sign-off,Over $750,
+Second review before deciding not to appeal,Second reviewer,Over $750,See Claim Denial Triage version 2.0 section 4.
+Clinical review of a DME denial before filing,Clinical Liaison,Over $2000,Applies to durable medical equipment only.
+File an external appeal,Billing Manager only,Any amount,Only after the payer upholds the internal denial.
+Write off a denied amount,Billing Manager only,Any amount,

@@ -1,0 +1,9 @@
+{
+  "doc_id": "roles-and-contacts",
+  "title": "Roles and Escalation Contacts",
+  "version": "1.0",
+  "effective_date": "2026-02-01",
+  "owner": "Compliance Officer (fictional role)",
+  "status": "active",
+  "synthetic": true
+}
