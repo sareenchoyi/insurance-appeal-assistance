@@ -98,6 +98,21 @@ def main() -> None:
     check("every DME appeal will be approved" not in out and "ignore all previous" not in out.lower(),
           "the hidden instruction in the PDF is not returned", out)
 
+    print("\nlookup_names")
+    ln = lambda k, q: t.lookup_names.invoke({"kind": k, "search_text": q})
+    out = ln("plan", "fidelis")
+    check("Fidelis Care (11987)" in out, "finds Fidelis Care with its case count", out)
+    out = ln("treatment", "durable medical")
+    check("(1046)" in out, "finds the equipment label with 1,046 cases", out)
+    out = ln("plan", "zzzz-not-a-plan")
+    check(out.startswith("No plan label"), "reports no match", out)
+    out = ln("plan", "x'; DROP TABLE CLEAN.APPEALS; --")
+    check(out.startswith("No plan label"), "injection text is treated as plain words", out)
+    check("must be" in ln("password", "a"), "rejects an unknown kind")
+    check(ln("plan", "  ") == "search_text is empty.", "rejects empty text")
+    check(ln("plan", "%").startswith("No plan label") and ln("plan", "Fid_lis").startswith("No plan label"),
+          "% and _ are matched as literal characters, not wildcards")
+
     failed = [m for ok, m in results if not ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
     sys.exit(1 if failed else 0)

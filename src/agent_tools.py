@@ -216,7 +216,57 @@ def search_sops(query: str) -> str:
     return "\n".join(parts) if len(parts) > 2 else "No matching policy found. The clinic's SOPs do not appear to cover this."
 
 
-TOOLS = [query_appeals_db, search_sops]
+# ---------- tool 3: resolve user wording to exact labels ----------
+
+_NAME_SOURCES = {
+    "plan": ("HEALTH_PLAN", "APPEAL_VIEWS.APPEALS"),
+    "treatment": ("TREATMENT", "APPEAL_VIEWS.APPEAL_TREATMENTS"),
+    "diagnosis": ("DIAGNOSIS", "APPEAL_VIEWS.APPEAL_DIAGNOSES"),
+}
+LOOKUP_LIMIT = 10
+
+
+def _like_escape(word: str) -> str:
+    return word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_").replace("[", "\\[")
+
+
+@tool
+def lookup_names(kind: str, search_text: str) -> str:
+    """Find the exact plan, treatment or diagnosis labels in the data that match a user's wording.
+
+    Call this BEFORE filtering on a name in query_appeals_db, because users say 'Fidelis' or 'wheelchair'
+    while the data holds longer official labels, and a plan can appear under more than one label.
+
+    kind: 'plan', 'treatment' or 'diagnosis'.
+    search_text: one or more words; every word must appear somewhere in the label (case ignored).
+
+    Returns up to 10 matching labels with their case counts. If several labels match, say so and ask
+    which one the user means or include all that fit. Do not merge labels the data keeps separate.
+    """
+    source = _NAME_SOURCES.get((kind or "").strip().lower())
+    if source is None:
+        return "kind must be 'plan', 'treatment' or 'diagnosis'."
+    words = [w for w in re.split(r"\s+", (search_text or "").strip()) if w][:6]
+    if not words:
+        return "search_text is empty."
+    column, view = source
+    params = {f"w{i}": f"%{_like_escape(w)}%" for i, w in enumerate(words)}
+    conditions = " AND ".join(f"{column} LIKE :w{i} ESCAPE '\\'" for i in range(len(words)))
+    stmt = text(f"SELECT TOP {LOOKUP_LIMIT} {column} AS label, COUNT(DISTINCT CASE_NUMBER) AS cases "
+                f"FROM {view} WHERE {conditions} GROUP BY {column} ORDER BY cases DESC")
+    try:
+        with _engine().connect() as conn:
+            rows = conn.execute(stmt, params).fetchall()
+    except Exception as exc:
+        return f"Database Error: {' '.join(str(getattr(exc, 'orig', exc)).split())[:250]}"
+    if not rows:
+        return f"No {kind} label contains all of: {', '.join(words)}. Try a shorter or different word."
+    lines = [f"{len(rows)} {kind} label(s) match (case counts in parentheses):"]
+    lines += [f"- {r.label} ({r.cases})" for r in rows]
+    return "\n".join(lines)
+
+
+TOOLS = [query_appeals_db, search_sops, lookup_names]
 
 
 if __name__ == "__main__":
