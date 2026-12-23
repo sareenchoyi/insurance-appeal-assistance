@@ -9,6 +9,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import re
 import sys
 from dataclasses import asdict, dataclass, field
@@ -20,7 +21,7 @@ from openpyxl import load_workbook
 from pypdf import PdfReader
 
 ROOT = Path(__file__).resolve().parents[1]
-SOPS = ROOT / "sops"
+SOPS = Path(os.environ.get("SOPS_DIR") or ROOT / "sops")
 REQUIRED = ["doc_id", "title", "version", "effective_date", "owner", "status", "synthetic"]
 MAX_CHARS = 1600   # about 400 tokens
 OVERLAP = 200      # about 50 tokens
@@ -272,6 +273,10 @@ def main() -> None:
               f"{len(chunks):>6} {min(sizes):>6}-{max(sizes):<7}")
         report += [(path.name, r) for r in removed]
 
+    active_docs = [c.doc_id for c in {(c.doc_id, c.version): c for c in all_chunks if c.status == "active"}.values()]
+    clashes = sorted({d for d in active_docs if active_docs.count(d) > 1})
+    if clashes:
+        sys.exit(f"More than one active version of: {clashes}. Mark the older one superseded.")
     ids = [c.chunk_id for c in all_chunks]
     if len(ids) != len(set(ids)):
         sys.exit("Duplicate chunk IDs: " + str(sorted({i for i in ids if ids.count(i) > 1})))

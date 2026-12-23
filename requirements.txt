@@ -9,3 +9,4 @@ sentence-transformers
 numpy
 langchain-text-splitters
 pyyaml
+pinecone

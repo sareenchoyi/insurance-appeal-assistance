@@ -55,11 +55,22 @@ def main() -> None:
     expect_denied(agent, "UPDATE raw table", "UPDATE dbo.NY_EXTERNAL_APPEALS SET DECISION = N'x'")
     expect_denied(agent, "DROP TABLE raw", "DROP TABLE dbo.NY_EXTERNAL_APPEALS")
     expect_denied(agent, "CREATE TABLE", "CREATE TABLE dbo.x (a INT)")
+    expect_ok(agent, "read SOP_VIEWS.ACTIVE_CHUNKS", "SELECT COUNT(*) FROM SOP_VIEWS.ACTIVE_CHUNKS", 32)
+    expect_ok(agent, "superseded SOPs hidden from the view",
+              "SELECT COUNT(*) FROM SOP_VIEWS.ACTIVE_CHUNKS WHERE VERSION = '1.0' AND DOC_ID = 'denial-triage'", 0)
+    expect_denied(agent, "read SOPS.CHUNKS", "SELECT COUNT(*) FROM SOPS.CHUNKS")
+    expect_denied(agent, "read SOPS.DOCUMENTS", "SELECT COUNT(*) FROM SOPS.DOCUMENTS")
+    expect_denied(agent, "UPDATE SOPS.CHUNKS", "UPDATE SOPS.CHUNKS SET CHUNK_TEXT = N'x'")
+    for perm in ("INSERT", "UPDATE", "DELETE"):  # asks SQL Server directly; a join view fails earlier for other reasons
+        expect_ok(agent, f"no {perm} permission on SOP_VIEWS.ACTIVE_CHUNKS",
+                  f"SELECT HAS_PERMS_BY_NAME('SOP_VIEWS.ACTIVE_CHUNKS', 'OBJECT', '{perm}')", 0)
 
     print("appeal_logger")
     expect_denied(logger, "read APPEAL_VIEWS.APPEALS", "SELECT COUNT(*) FROM APPEAL_VIEWS.APPEALS")
     expect_denied(logger, "read AUDIT.CHAT_LOG", "SELECT COUNT(*) FROM AUDIT.CHAT_LOG")
     expect_denied(logger, "DELETE from AUDIT.CHAT_LOG", "DELETE FROM AUDIT.CHAT_LOG")
+    expect_denied(logger, "read SOP_VIEWS.ACTIVE_CHUNKS", "SELECT COUNT(*) FROM SOP_VIEWS.ACTIVE_CHUNKS")
+    expect_denied(logger, "read SOPS.CHUNKS", "SELECT COUNT(*) FROM SOPS.CHUNKS")
     try:
         with logger.begin() as conn:
             conn.execute(text("INSERT INTO AUDIT.CHAT_LOG (SESSION_ID, QUESTION) VALUES (N'security-test', N'test')"))
