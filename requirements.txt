@@ -10,3 +10,7 @@ numpy
 langchain-text-splitters
 pyyaml
 pinecone
+sqlglot
+langchain-core
+langgraph
+langchain-anthropic
