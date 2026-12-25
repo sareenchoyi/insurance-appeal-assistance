@@ -14,3 +14,4 @@ sqlglot
 langchain-core
 langgraph
 langchain-anthropic
+streamlit
