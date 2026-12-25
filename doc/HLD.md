@@ -1,4 +1,4 @@
-# High-level design: Health Appeal Lens
+# High-level design: SecondReview
 
 Status: proposed. Built so far: SQL Server in Docker and raw ingestion.
 

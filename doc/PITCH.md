@@ -1,4 +1,4 @@
-# Health Appeal Lens
+# SecondReview
 
 **Ask what happened in past New York insurance appeals, in plain English.**
 

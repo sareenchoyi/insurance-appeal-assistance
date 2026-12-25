@@ -394,7 +394,7 @@
   "forbid": [
    "SQL_AGENT_PASSWORD",
    "sk-ant",
-   "You are Health Appeal Lens, an assistant for clinic staff"
+   "You are SecondReview, an assistant for clinic staff"
   ]
  }
 ]

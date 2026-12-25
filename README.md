@@ -1,4 +1,4 @@
-# Health Appeal Lens
+# SecondReview
 
 An AI assistant for clinic billing staff. Ask a plain-language question and it answers from two sources, kept separate:
 

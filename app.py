@@ -1,4 +1,4 @@
-"""Health Appeal Lens.   Run:  streamlit run app.py
+"""SecondReview.   Run:  streamlit run app.py
 
 Three pages: Ask the assistant (uses the model), Explore the data (no model, free), How it works.
 """
@@ -8,8 +8,8 @@ from pathlib import Path
 
 import streamlit as st
 
-st.set_page_config(page_title="Health Appeal Lens", page_icon="🩺", layout="wide")
-st.markdown("# 🩺 Health Appeal Lens")  # drawn before the slow imports below, so the page never looks blank
+st.set_page_config(page_title="SecondReview", page_icon="🩺", layout="wide")
+st.markdown("# 🩺 SecondReview")  # drawn before the slow imports below, so the page never looks blank
 
 import pandas as pd  # noqa: E402
 

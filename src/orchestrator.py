@@ -86,7 +86,7 @@ def ask(agent, question: str, thread_id: str, on_step=None) -> dict:
 def main() -> None:
     agent = build_graph()
     thread_id = str(uuid.uuid4())
-    print("Health Appeal Lens. Data: NY external appeals only. Type a question, or 'exit'.\n")
+    print("SecondReview. Data: NY external appeals only. Type a question, or 'exit'.\n")
 
     def show(node, messages):
         if node == "tools":

@@ -1,4 +1,4 @@
-# Low-level design: Health Appeal Lens
+# Low-level design: SecondReview
 
 Status: proposed, except section 1. Read with [HLD.md](HLD.md).
 
