@@ -33,6 +33,8 @@ st.markdown("""
 .block-container {padding-top: 2rem; max-width: 1100px;}
 .tagline {color: #475569; font-size: 1.05rem; margin-top: -0.6rem; margin-bottom: 0.8rem;}
 .note {background: #F1F5F9; border-left: 4px solid #0F766E; padding: 0.7rem 1rem; border-radius: 4px; font-size: 0.92rem;}
+div[data-testid="stMetricValue"] {font-size: 1.6rem; white-space: nowrap;}
+div[data-testid="stMetricLabel"] {white-space: normal;}
 div[data-testid="stMetric"] {background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 0.7rem 1rem;}
 </style>
 """, unsafe_allow_html=True)
@@ -60,7 +62,7 @@ try:
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Past appeal cases", f"{head['cases']:,}")
     c2.metric("Health plans", head["plans"])
-    c3.metric("Decision years", f"{head['first_year']}-{head['last_year']}")
+    c3.metric("Decided in", f"{head['first_year']}-{head['last_year']}")
     c4.metric("Source", "NY DFS")
 except Exception:
     st.warning("The database is not reachable. Start the Docker container and reload.")
