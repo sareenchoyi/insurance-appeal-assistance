@@ -2,7 +2,7 @@
 
     START -> reasoner --(tool call requested?)--> tools -> reasoner ... -> END
 
-- reasoner: Claude with the three tools bound. It decides to call a tool or to answer.
+- reasoner: the language model with the three tools bound. It decides to call a tool or to answer.
 - tools:    LangGraph's ToolNode runs whichever tool the model asked for and returns the result.
 - Memory:   a checkpointer keeps each conversation separate by thread_id.
 

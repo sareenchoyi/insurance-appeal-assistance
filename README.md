@@ -32,7 +32,7 @@ Numbers: 63,516 raw rows, 1,250 exact duplicates removed, **62,266 cases**. Firs
 
 ```
  Question ──► Streamlit chat (app.py) ──► LangGraph agent (src/orchestrator.py)
-                                              │  Claude decides which tool to call, reads the result, repeats
+                                              │  the language model decides which tool to call, reads the result, repeats
                   ┌───────────────────────────┼───────────────────────────┐
                   ▼                           ▼                           ▼
             lookup_names               query_appeals_db               search_sops
@@ -46,7 +46,7 @@ Numbers: 63,516 raw rows, 1,250 exact duplicates removed, **62,266 cases**. Firs
    Every question ──► AUDIT.CHAT_LOG, written by a different login that can only INSERT
 ```
 
-- **Agent:** an explicit LangGraph graph (reasoner and tools nodes, memory per conversation). Model: `claude-sonnet-5-5`. The system prompt is in [src/prompts/system.md](src/prompts/system.md).
+- **Agent:** an explicit LangGraph graph (reasoner and tools nodes, memory per conversation). The model is set in `.env` (`LLM_MODEL`). The system prompt is in [src/prompts/system.md](src/prompts/system.md).
 - **Tools:** [src/agent_tools.py](src/agent_tools.py).
 - **Cleaning:** exact duplicates removed; health-plan spellings merged by a reviewed map ([mappings/](mappings/)); plans that look alike but are different companies are deliberately **not** merged; multi-value treatment and diagnosis fields split into their own tables.
 - **Policy search:** six fictional SOPs in markdown, txt, csv, xlsx and pdf, each with its own chunker. Local embeddings (`BAAI/bge-m3`, no paid embedding API). Pinecone holds vectors only; the text lives in SQL. Only the active version of a document is indexed, so an old rule such as the superseded $500 threshold is never returned. Changes are applied incrementally by text hash. See [doc/SOP_PIPELINE.md](doc/SOP_PIPELINE.md).
@@ -76,7 +76,7 @@ How the 25-question evaluation works: expected numbers are computed by SQL at gr
 
 The path to 25/25 was not clean (22, 24, 24, then 25, 25). The failures found a made-up case number, a missed policy rule, and three flaws in my own grading rules. Full history: [evals/README.md](evals/README.md).
 
-**Limits:** 25 questions is a small set; the agent is not deterministic (one question passed and failed on different runs); wording checks can miss a good answer phrased differently; results are for one model (`claude-sonnet-5-5`) and have not been compared with others.
+**Limits:** 25 questions is a small set; the agent is not deterministic (one question passed and failed on different runs); wording checks can miss a good answer phrased differently; results are for one model and have not been compared with others.
 
 ## Run it yourself
 

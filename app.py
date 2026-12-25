@@ -197,9 +197,9 @@ def page_how() -> None:
 **The problem.** Clinic staff must decide whether a denied service is worth appealing. New York publishes thousands of
 past external appeal decisions, and the clinic has its own approval rules in documents. Nobody can read it all.
 
-**What it does.** A Claude-powered agent chooses between three tools, reads what comes back, and answers with evidence:
+**What it does.** An AI agent chooses between three tools, reads what comes back, and answers with evidence:
 """)
-    st.code("""question -> agent (LangGraph, Claude)
+    st.code("""question -> agent (LangGraph + a language model)
               |-- lookup_names     "Fidelis" -> exact plan label in the data
               |-- query_appeals_db one read-only SELECT over curated views (SQL Server)
               '-- search_sops      local embeddings -> Pinecone -> policy text from SQL
